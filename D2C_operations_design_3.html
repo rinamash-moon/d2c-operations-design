@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>D2C通販 運用基盤設計書</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161920;
+    --surface2: #1e2230;
+    --border: #2a2f3d;
+    --accent: #4fffb0;
+    --accent2: #ff6b6b;
+    --accent3: #ffd93d;
+    --accent4: #6bcbff;
+    --text: #e8eaf0;
+    --text-muted: #7a8099;
+    --text-dim: #4a5068;
+    --mono: 'DM Mono', monospace;
+    --sans: 'Noto Sans JP', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.8;
+  }
+
+  /* ===== HEADER ===== */
+  .hero {
+    background: linear-gradient(135deg, #0d0f14 0%, #161a2e 50%, #0d1420 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 60px 40px 50px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -100px; right: -100px;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(79,255,176,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .hero-title {
+    font-size: clamp(24px, 4vw, 40px);
+    font-weight: 900;
+    line-height: 1.2;
+    margin-bottom: 16px;
+    background: linear-gradient(135deg, #ffffff 0%, #a8b4d0 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero-sub {
+    color: var(--text-muted);
+    font-size: 13px;
+    max-width: 600px;
+  }
+  .hero-meta {
+    margin-top: 24px;
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .hero-badge span { color: var(--accent); }
+
+  /* ===== NAV ===== */
+  .toc {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 40px;
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .toc::-webkit-scrollbar { display: none; }
+  .toc-item {
+    padding: 14px 20px;
+    font-size: 12px;
+    color: var(--text-muted);
+    cursor: pointer;
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    text-decoration: none;
+    display: block;
+  }
+  .toc-item:hover, .toc-item.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  /* ===== LAYOUT ===== */
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 40px 80px;
+  }
+
+  /* ===== SECTION ===== */
+  .section {
+    margin-bottom: 64px;
+  }
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 28px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    background: rgba(79,255,176,0.1);
+    border: 1px solid rgba(79,255,176,0.3);
+    border-radius: 4px;
+    padding: 2px 8px;
+    flex-shrink: 0;
+  }
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  /* ===== SUBSECTION ===== */
+  .subsec {
+    margin-bottom: 32px;
+  }
+  .subsec-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent4);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .subsec-title::before {
+    content: '';
+    display: inline-block;
+    width: 3px;
+    height: 14px;
+    background: var(--accent4);
+    border-radius: 2px;
+  }
+
+  /* ===== CARDS ===== */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    margin-bottom: 12px;
+  }
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent3);
+    margin-bottom: 8px;
+    font-family: var(--mono);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* ===== FOLDER TREE ===== */
+  .tree {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 2;
+  }
+  .tree-root { color: var(--accent); font-weight: 500; }
+  .tree-folder { color: var(--accent4); }
+  .tree-file { color: var(--text-muted); }
+  .tree-comment { color: var(--text-dim); font-style: italic; }
+  .tree-indent1 { padding-left: 20px; }
+  .tree-indent2 { padding-left: 40px; }
+  .tree-indent3 { padding-left: 60px; }
+  .tree-indent4 { padding-left: 80px; }
+
+  /* ===== TABLE ===== */
+  .tbl-wrap {
+    overflow-x: auto;
+    margin-bottom: 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  thead th {
+    background: var(--surface2);
+    color: var(--text-muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  tbody td {
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(42,47,61,0.5);
+    color: var(--text);
+    vertical-align: top;
+    line-height: 1.6;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: rgba(255,255,255,0.02); }
+  .col-key {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .col-type {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent3);
+    white-space: nowrap;
+  }
+  .col-req { color: var(--accent2); font-family: var(--mono); font-size: 11px; }
+
+  /* ===== CODE BOX ===== */
+  .code-box {
+    background: #0a0c10;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 2;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+    overflow-x: auto;
+  }
+  .code-box .cm { color: var(--text-dim); }
+  .code-box .kw { color: var(--accent4); }
+  .code-box .str { color: var(--accent3); }
+  .code-box .fn { color: var(--accent); }
+  .code-box .hd {
+    color: var(--text);
+    font-weight: 700;
+    font-size: 13px;
+    margin-bottom: 4px;
+    display: block;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+
+  /* ===== FLOW ===== */
+  .flow {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .flow-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .flow-num {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    background: var(--accent);
+    color: #000;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+  .flow-content {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 14px;
+    flex: 1;
+    font-size: 13px;
+  }
+  .flow-title { font-weight: 700; color: var(--text); margin-bottom: 2px; }
+  .flow-desc { color: var(--text-muted); font-size: 12px; }
+  .flow-arrow {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 16px;
+    padding-left: 12px;
+  }
+
+  /* ===== TAGS ===== */
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 500;
+  }
+  .tag-green { background: rgba(79,255,176,0.1); color: var(--accent); border: 1px solid rgba(79,255,176,0.3); }
+  .tag-red { background: rgba(255,107,107,0.1); color: var(--accent2); border: 1px solid rgba(255,107,107,0.3); }
+  .tag-yellow { background: rgba(255,217,61,0.1); color: var(--accent3); border: 1px solid rgba(255,217,61,0.3); }
+  .tag-blue { background: rgba(107,203,255,0.1); color: var(--accent4); border: 1px solid rgba(107,203,255,0.3); }
+
+  /* ===== ALERT ===== */
+  .alert {
+    border-radius: 6px;
+    padding: 12px 16px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .alert-green { background: rgba(79,255,176,0.05); border: 1px solid rgba(79,255,176,0.2); color: var(--accent); }
+  .alert-yellow { background: rgba(255,217,61,0.05); border: 1px solid rgba(255,217,61,0.2); color: var(--accent3); }
+  .alert-red { background: rgba(255,107,107,0.05); border: 1px solid rgba(255,107,107,0.2); color: var(--accent2); }
+  .alert-icon { flex-shrink: 0; font-size: 14px; }
+  .alert-text { color: var(--text); }
+  .alert-text b { color: inherit; }
+
+  /* ===== FUNNEL ===== */
+  .funnel {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 16px;
+  }
+  .funnel-step {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .funnel-bar-wrap { flex: 1; }
+  .funnel-bar {
+    height: 36px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #000;
+    transition: width 0.3s;
+  }
+  .funnel-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    width: 180px;
+    flex-shrink: 0;
+    text-align: right;
+    font-family: var(--mono);
+  }
+  .funnel-kpi {
+    font-size: 11px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    width: 80px;
+    flex-shrink: 0;
+  }
+
+  /* ===== MISC ===== */
+  p { color: var(--text-muted); margin-bottom: 10px; font-size: 13px; }
+  ul, ol { padding-left: 20px; color: var(--text-muted); font-size: 13px; margin-bottom: 10px; }
+  li { margin-bottom: 4px; }
+  strong { color: var(--text); }
+  hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+  .mono { font-family: var(--mono); }
+  .text-accent { color: var(--accent); }
+  .text-red { color: var(--accent2); }
+  .text-yellow { color: var(--accent3); }
+  .text-blue { color: var(--accent4); }
+
+  @media (max-width: 600px) {
+    .hero { padding: 40px 20px 30px; }
+    .toc { padding: 0 10px; }
+    .container { padding: 24px 16px 60px; }
+    .card-grid { grid-template-columns: 1fr; }
+    .funnel-label { width: 100px; font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hero">
+  <div class="hero-label">▸ D2C EC Operations v2.0</div>
+  <h1 class="hero-title">D2C通販<br>運用基盤設計書</h1>
+  <p class="hero-sub">Google Workspaceベース｜素材単位バージョン管理｜Claude活用設計</p>
+  <div class="hero-meta">
+    <div class="hero-badge">基盤 <span>Google Workspace</span></div>
+    <div class="hero-badge">AI分析 <span>Claude / Claude Code</span></div>
+    <div class="hero-badge">管理軸 <span>商品×素材×バージョン</span></div>
+    <div class="hero-badge">Ver <span>2.0</span></div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav class="toc">
+  <a class="toc-item" href="#s-concept">設計思想</a>
+  <a class="toc-item" href="#s1">① Drive構造</a>
+  <a class="toc-item" href="#s2">② スプレッドシート</a>
+  <a class="toc-item" href="#s3">③ ドキュメント</a>
+  <a class="toc-item" href="#s4">④ スクショ管理</a>
+  <a class="toc-item" href="#s5">⑤ Claude活用</a>
+  <a class="toc-item" href="#s6">⑥ 運用フロー</a>
+  <a class="toc-item" href="#s7">⑦ 将来拡張</a>
+</nav>
+
+<div class="container">
+
+<!-- ===== 設計思想 ===== -->
+<div class="section" id="s-concept">
+  <div class="section-header">
+    <span class="section-num">CONCEPT</span>
+    <h2 class="section-title">設計思想：なぜ素材単位で管理するのか</h2>
+  </div>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-title">❌ ファネル単位管理の問題</div>
+      <ul>
+        <li>ファネルごとに同じ素材がコピーされて散乱する</li>
+        <li>「LPのv1〜v5を比較したい」時に複数フォルダをまたぐ必要がある</li>
+        <li>ファネルが増えるほど管理コストが爆増する</li>
+        <li>Claude Codeで分析する時に読み込み先がバラバラになる</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title">✅ 素材単位管理のメリット</div>
+      <ul>
+        <li>「LP」「BOT」「広告」それぞれの改善履歴が1箇所に集約される</li>
+        <li>バージョン比較が同じフォルダ内で完結する</li>
+        <li>テスト頻度が高い素材ほど管理しやすい構造</li>
+        <li>Claude Codeが1コマンドで全バージョンを読んで分析できる</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="subsec">
+    <div class="subsec-title">「組み合わせ（FNID）」はスプレッドシートだけで管理する</div>
+    <div class="alert alert-green">
+      <div class="alert-icon">💡</div>
+      <div class="alert-text">
+        <b>FNIDの役割を変更します。</b>フォルダの単位ではなく、「どの素材バージョンの組み合わせで運用しているか」を記録するスプレッドシート上の管理IDです。<br><br>
+        例：FN003 ＝ 広告v4 × 記事LPv2 × LPv3 × BOTv2 × アップセルLPv1　（2024/05/01〜）
+      </div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>FNID</th><th>広告ver</th><th>記事LPver</th><th>LPver</th><th>BOTver</th><th>アップセルLPver</th><th>LINEver</th><th>開始日</th><th>終了日</th><th>状態</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="col-key">FN001</td>
+            <td>v1</td><td>v1</td><td>v1</td><td>v1</td><td>v1</td><td>v1</td>
+            <td>2024/04/01</td><td>2024/04/14</td><td><span class="tag tag-red">停止</span></td>
+          </tr>
+          <tr>
+            <td class="col-key">FN002</td>
+            <td>v2</td><td>v1</td><td>v1</td><td>v1</td><td>v1</td><td>v1</td>
+            <td>2024/04/15</td><td>2024/04/30</td><td><span class="tag tag-red">停止</span></td>
+          </tr>
+          <tr>
+            <td class="col-key">FN003</td>
+            <td>v2</td><td>v1</td><td>v2</td><td>v1</td><td>v1</td><td>v1</td>
+            <td>2024/05/01</td><td>—</td><td><span class="tag tag-green">運用中</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:12px; color: var(--text-dim);">↑ 「LPだけv2に変えた」ことが一目でわかる。フォルダは動かさず、この1行を追加するだけ。</p>
+  </div>
+</div>
+
+<!-- ===== SECTION 1: Drive ===== -->
+<div class="section" id="s1">
+  <div class="section-header">
+    <span class="section-num">① DRIVE</span>
+    <h2 class="section-title">Google Driveフォルダ構造（素材単位版）</h2>
+  </div>
+
+  <div class="subsec">
+    <div class="subsec-title">フォルダ命名ルール</div>
+    <div class="card">
+      <div class="card-title">命名規則</div>
+      <div class="code-box" style="margin-bottom:0">
+        <span class="cm"># 商品フォルダ</span><br>
+        <span class="kw">[商品コード]_[商品名]</span>　例: <span class="str">P001_Aサプリメント</span><br><br>
+        <span class="cm"># バージョンフォルダ（素材フォルダ内）</span><br>
+        <span class="kw">v[番号]_[変更概要]_[開始日YYYYMMDD]</span>　例: <span class="str">v2_ヘッダー差替_20240415</span><br><br>
+        <span class="cm"># スクリーンショット</span><br>
+        <span class="kw">[素材種別]_v[番号]_[日付]_[説明]</span>　例: <span class="str">LP_v2_20240415_ファーストビュー.png</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="subsec">
+    <div class="subsec-title">フォルダ構造（完全版）</div>
+    <div class="tree">
+      <div class="tree-root">📁 D2C_運用基盤/</div>
+      <div class="tree-indent1 tree-folder">📁 P001_Aサプリメント/</div>
+      <div class="tree-indent2 tree-folder">📁 00_商品マスター/ &nbsp;<span class="tree-comment">← 商品の根幹情報。滅多に変わらない</span></div>
+      <div class="tree-indent3 tree-file">📄 商品概要・成分・訴求軸マスター.doc</div>
+      <div class="tree-indent3 tree-file">📄 NGワード・薬機法チェックリスト.doc</div>
+      <div class="tree-indent3 tree-file">📄 競合調査まとめ.doc</div>
+      <br>
+      <div class="tree-indent2 tree-folder">📁 01_広告クリエイティブ/ &nbsp;<span class="tree-comment">← 最頻繁テスト</span></div>
+      <div class="tree-indent3 tree-file">📁 v1_初期_20240401/　</div>
+      <div class="tree-indent3 tree-file">📁 v2_訴求変更_20240410/</div>
+      <div class="tree-indent3 tree-file">📁 v3_動画追加_20240420/</div>
+      <div class="tree-indent3 tree-file">📄 広告クリエイティブ管理.doc &nbsp;<span class="tree-comment">← 仮説・結果を蓄積</span></div>
+      <br>
+      <div class="tree-indent2 tree-folder">📁 02_チャットボット/</div>
+      <div class="tree-indent3 tree-file">📁 v1_初期_20240401/</div>
+      <div class="tree-indent3 tree-file">📁 v2_ステップ削減_20240420/</div>
+      <div class="tree-indent3 tree-file">📄 BOT管理.doc</div>
+      <br>
+      <div class="tree-indent2 tree-folder">📁 03_記事LP/</div>
+      <div class="tree-indent3 tree-file">📁 v1_初期_20240401/</div>
+      <div class="tree-indent3 tree-file">📁 v2_導入文変更_20240501/</div>
+      <div class="tree-indent3 tree-file">📄 記事LP管理.doc</div>
+      <br>
+      <div class="tree-indent2 tree-folder">📁 04_LP/</div>
+      <div class="tree-indent3 tree-file">📁 v1_初期_20240401/</div>
+      <div class="tree-indent3 tree-file">📁 v2_CTA改善_20240501/</div>
+      <div class="tree-indent3 tree-file">📁 v3_ファーストビュー差替_20240515/</div>
+      <div class="tree-indent3 tree-file">📄 LP管理.doc</div>
+      <br>
+      <div class="tree-indent2 tree-folder">📁 05_サンクス・アップセルLP/</div>
+      <div class="tree-indent3 tree-file">📁 v1_初期_20240401/</div>
+      <div class="tree-indent3 tree-file">📁 v2_割引強調_20240501/</div>
+      <div class="tree-indent3 tree-file">📄 アップセルLP管理.doc</div>
+      <br>
+      <div class="tree-indent2 tree-folder">📁 06_LINEシナリオ/</div>
+      <div class="tree-indent3 tree-file">📁 v1_初期_20240401/</div>
+      <div class="tree-indent3 tree-file">📁 v2_Day7改善_20240501/</div>
+      <div class="tree-indent3 tree-file">📄 LINE管理.doc</div>
+      <br>
+      <div class="tree-indent2 tree-folder">📁 07_受注メール/</div>
+      <div class="tree-indent3 tree-file">📁 v1_初期_20240401/</div>
+      <div class="tree-indent3 tree-file">📄 受注メール管理.doc</div>
+      <br>
+      <div class="tree-indent2 tree-folder">📁 08_解約阻止トーク/ &nbsp;<span class="tree-comment">← 最低頻度テスト</span></div>
+      <div class="tree-indent3 tree-file">📁 v1_初期_20240401/</div>
+      <div class="tree-indent3 tree-file">📁 v2_理由別対応強化_20240601/</div>
+      <div class="tree-indent3 tree-file">📄 解約阻止トーク管理.doc</div>
+      <br>
+      <div class="tree-indent2 tree-folder">📁 09_分析ログ/ &nbsp;<span class="tree-comment">← Claude分析結果を保存</span></div>
+      <div class="tree-indent3 tree-file">📄 Claude分析_20240401.doc</div>
+      <div class="tree-indent3 tree-file">📄 Claude分析_20240501.doc</div>
+      <br>
+      <div class="tree-indent1 tree-folder">📁 P002_Bサプリメント/ &nbsp;<span class="tree-comment">← 商品が増えても同じ構造</span></div>
+      <div class="tree-indent1 tree-folder">📁 _全社KPI/ &nbsp;<span class="tree-comment">← スプレッドシート置き場</span></div>
+      <div class="tree-indent1 tree-folder">📁 _共通テンプレート/ &nbsp;<span class="tree-comment">← ドキュメントテンプレ置き場</span></div>
+    </div>
+  </div>
+
+  <div class="subsec">
+    <div class="subsec-title">バージョンフォルダの中に置くもの（Claude Code対応）</div>
+    <div class="alert alert-green">
+      <div class="alert-icon">💡</div>
+      <div class="alert-text"><b>各バージョンフォルダには4種類のファイルを置きます。</b>スクショは「人が見る」用、sourceとchange-summary.mdは「Claude Codeに読ませる」用です。フォルダは作ったら削除しません。</div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>ファイル</th><th>内容</th><th>必須</th><th>誰が使うか</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="col-key">source.*</span></td>
+            <td>素材の本文テキストそのもの。LP→<code>lp_raw.txt</code>、BOT→<code>bot_script.md</code>、LINE→<code>line_copy.md</code>、広告→<code>ad_copy.txt</code></td>
+            <td class="col-req">★必須</td>
+            <td>Claude Code（本文を読んで分析）</td>
+          </tr>
+          <tr>
+            <td><span class="col-key">change-summary.md</span></td>
+            <td>このバージョンで「何を・なぜ・どこを」変えたかを短く記録。管理.docの補完版</td>
+            <td class="col-req">★必須</td>
+            <td>Claude Code（バージョン単体の文脈把握）</td>
+          </tr>
+          <tr>
+            <td><span class="col-key">ss_*.png</span></td>
+            <td>セクション名で統一命名したスクリーンショット群</td>
+            <td class="col-req">★必須</td>
+            <td>人間（目視確認・比較）</td>
+          </tr>
+          <tr>
+            <td><span class="col-key">index.html / data.*</span></td>
+            <td>HTMLファイルや元データがある場合</td>
+            <td>任意</td>
+            <td>Claude Code・人間</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">change-summary.md のテンプレート</div>
+      <div class="code-box" style="margin-bottom:0">
+<span class="cm"># change-summary.md　テンプレート</span><br><br>
+<span class="kw">## バージョン</span><br>
+v3（2024/05/01〜）<br><br>
+<span class="kw">## 変更箇所</span><br>
+ファーストビュー画像・キャッチコピー<br><br>
+<span class="kw">## 変更意図</span><br>
+ヒートマップでFV離脱が全体の40%を占めていたため<br><br>
+<span class="kw">## 仮説</span><br>
+成分訴求より「使用後の変化」を先に見せることで離脱率が下がる<br><br>
+<span class="kw">## 変更対象セクション</span><br>
+FV（キャッチ・画像）<br><br>
+<span class="kw">## 前バージョンKPI</span><br>
+LP-CVR: 2.8%<br><br>
+<span class="kw">## 計測期間</span><br>
+2024/05/01〜2024/05/14（2週間）
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SECTION 2: Sheets ===== -->
+<div class="section" id="s2">
+  <div class="section-header">
+    <span class="section-num">② SHEETS</span>
+    <h2 class="section-title">スプレッドシート設計（完全版）</h2>
+  </div>
+
+  <div class="alert alert-green">
+    <div class="alert-icon">📋</div>
+    <div class="alert-text"><b>1商品＝1ファイル・複数シート構成。</b>例：「P001_Aサプリメント_KPI.xlsx」を商品ごとに作成し、以下のシートをタブで管理します。<br><br>
+    <b>Claude Code導入時のCSV出力：</b>月次で以下3ファイルをCSVとして書き出し、<code>09_分析ログ/</code>フォルダに保存しておくと自動分析がしやすくなります。<br>
+    　・<code>kpi_versions.csv</code>（素材別バージョンKPIシートを書き出し）<br>
+    　・<code>step_cvr.csv</code>（ステップ別CVRシートを書き出し）<br>
+    　・<code>ltv_cohort.csv</code>（LTV管理シートを書き出し）<br>
+    今すぐ不要ですが、列構造をこの設計書通りに作っておけばいつでもCSV化できます。
+    </div>
+  </div>
+
+  <!-- 組み合わせ管理 -->
+  <div class="subsec">
+    <div class="subsec-title">シート1：組み合わせ管理シート（FNIDの定義）</div>
+    <p>どの素材バージョンの組み合わせで運用したかを記録します。変更があるたびに1行追加するだけです。</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>列名</th><th>型</th><th>必須</th><th>説明</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="col-key">FNID</td><td class="col-type">テキスト</td><td class="col-req">★必須</td><td>FN001形式。変更のたびに採番</td></tr>
+          <tr><td class="col-key">商品コード</td><td class="col-type">テキスト</td><td class="col-req">★必須</td><td>P001形式</td></tr>
+          <tr><td class="col-key">広告ver</td><td class="col-type">テキスト</td><td class="col-req">★必須</td><td>v1 / v2 …</td></tr>
+          <tr><td class="col-key">記事LPver</td><td class="col-type">テキスト</td><td class="col-req">★必須</td><td></td></tr>
+          <tr><td class="col-key">LPver</td><td class="col-type">テキスト</td><td class="col-req">★必須</td><td></td></tr>
+          <tr><td class="col-key">BOTver</td><td class="col-type">テキスト</td><td class="col-req">★必須</td><td></td></tr>
+          <tr><td class="col-key">アップセルLPver</td><td class="col-type">テキスト</td><td class="col-req">★必須</td><td></td></tr>
+          <tr><td class="col-key">LINEver</td><td class="col-type">テキスト</td><td class="col-req">★必須</td><td></td></tr>
+          <tr><td class="col-key">解約阻止トークver</td><td class="col-type">テキスト</td><td></td><td></td></tr>
+          <tr><td class="col-key">開始日</td><td class="col-type">日付</td><td class="col-req">★必須</td><td></td></tr>
+          <tr><td class="col-key">終了日</td><td class="col-type">日付</td><td></td><td>次の組み合わせに変えた日</td></tr>
+          <tr><td class="col-key">状態</td><td class="col-type">選択</td><td class="col-req">★必須</td><td>運用中 / 停止</td></tr>
+          <tr><td class="col-key">変更内容メモ</td><td class="col-type">テキスト</td><td></td><td>例：LPのCTAボタン色を変更</td></tr>
+          <tr><td class="col-key">変更理由</td><td class="col-type">テキスト</td><td></td><td>例：CTAの手前で離脱が多かったため</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 素材別KPI -->
+  <div class="subsec">
+    <div class="subsec-title">シート2：素材別バージョンKPIシート</div>
+    <p>各素材のバージョンごとのKPIを記録します。「LPのv1とv2でCVRがどう変わったか」が一目でわかります。</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>列名</th><th>型</th><th>説明</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="col-key">計測期間_開始</td><td class="col-type">日付</td><td></td></tr>
+          <tr><td class="col-key">計測期間_終了</td><td class="col-type">日付</td><td></td></tr>
+          <tr><td class="col-key">FNID</td><td class="col-type">テキスト</td><td>組み合わせ管理シートと紐づく</td></tr>
+          <tr><td class="col-key">素材種別</td><td class="col-type">選択</td><td>広告 / 記事LP / LP / BOT / アップセルLP / LINE / 解約阻止</td></tr>
+          <tr><td class="col-key">バージョン</td><td class="col-type">テキスト</td><td>v1 / v2 …</td></tr>
+          <tr><td class="col-key">主要KPI①名</td><td class="col-type">テキスト</td><td>例：CTR / LP-CVR / BOT完了率 / アップセル率</td></tr>
+          <tr><td class="col-key">主要KPI①値</td><td class="col-type">数値</td><td></td></tr>
+          <tr><td class="col-key">主要KPI②名</td><td class="col-type">テキスト</td><td>例：CPC / CPA</td></tr>
+          <tr><td class="col-key">主要KPI②値</td><td class="col-type">数値</td><td></td></tr>
+          <tr><td class="col-key">前バージョン比</td><td class="col-type">数式</td><td>=今回値/前回値-1（改善率）</td></tr>
+          <tr><td class="col-key">採用判断</td><td class="col-type">選択</td><td>採用 / 不採用 / テスト中</td></tr>
+          <tr><td class="col-key">Drive_フォルダURL</td><td class="col-type">URL</td><td>該当バージョンのフォルダURL</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 広告KPI -->
+  <div class="subsec">
+    <div class="subsec-title">シート3：広告KPIシート（日次）</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>列名</th><th>型</th><th>説明</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="col-key">日付</td><td class="col-type">日付</td><td></td></tr>
+          <tr><td class="col-key">FNID</td><td class="col-type">テキスト</td><td></td></tr>
+          <tr><td class="col-key">広告ver</td><td class="col-type">テキスト</td><td>組み合わせシートと一致させる</td></tr>
+          <tr><td class="col-key">媒体</td><td class="col-type">選択</td><td>Meta / Google / TikTok / その他</td></tr>
+          <tr><td class="col-key">消化金額</td><td class="col-type">数値</td><td>円</td></tr>
+          <tr><td class="col-key">imp</td><td class="col-type">数値</td><td></td></tr>
+          <tr><td class="col-key">クリック数</td><td class="col-type">数値</td><td></td></tr>
+          <tr><td class="col-key">CTR</td><td class="col-type">数式</td><td>=クリック/imp</td></tr>
+          <tr><td class="col-key">CPC</td><td class="col-type">数式</td><td>=消化金額/クリック数</td></tr>
+          <tr><td class="col-key">CV数</td><td class="col-type">数値</td><td></td></tr>
+          <tr><td class="col-key">CVR</td><td class="col-type">数式</td><td>=CV数/クリック数</td></tr>
+          <tr><td class="col-key">CPA</td><td class="col-type">数式</td><td>=消化金額/CV数</td></tr>
+          <tr><td class="col-key">売上</td><td class="col-type">数値</td><td></td></tr>
+          <tr><td class="col-key">ROAS</td><td class="col-type">数式</td><td>=売上/消化金額×100</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ステップ別CVR -->
+  <div class="subsec">
+    <div class="subsec-title">シート4：ステップ別CVR・アップセルシート</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>列名</th><th>型</th><th>説明</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="col-key">計測期間</td><td class="col-type">年月</td><td>週次 or 月次</td></tr>
+          <tr><td class="col-key">FNID</td><td class="col-type">テキスト</td><td></td></tr>
+          <tr><td class="col-key">広告クリック数</td><td class="col-type">数値</td><td>ファネル入口</td></tr>
+          <tr><td class="col-key">記事LP_PV</td><td class="col-type">数値</td><td></td></tr>
+          <tr><td class="col-key">記事→LP_CVR</td><td class="col-type">数式</td><td></td></tr>
+          <tr><td class="col-key">LP_PV</td><td class="col-type">数値</td><td></td></tr>
+          <tr><td class="col-key">LP→BOT_CVR</td><td class="col-type">数式</td><td></td></tr>
+          <tr><td class="col-key">BOT_完了率</td><td class="col-type">数式</td><td>=BOT完了数/BOT開始数</td></tr>
+          <tr><td class="col-key">最終CV数</td><td class="col-type">数値</td><td></td></tr>
+          <tr><td class="col-key">全体CVR</td><td class="col-type">数式</td><td>=CV数/広告クリック数</td></tr>
+          <tr><td class="col-key">アップセル_提示数</td><td class="col-type">数値</td><td>サンクスページ表示数</td></tr>
+          <tr><td class="col-key">アップセル_承諾数</td><td class="col-type">数値</td><td></td></tr>
+          <tr><td class="col-key">アップセル率</td><td class="col-type">数式</td><td>=承諾数/提示数</td></tr>
+          <tr><td class="col-key">アップセル商品名</td><td class="col-type">テキスト</td><td>複数ある場合は行を分ける</td></tr>
+          <tr><td class="col-key">アップセル_売上貢献</td><td class="col-type">数値</td><td>円</td></tr>
+          <tr><td class="col-key">ボトルネック_ステップ</td><td class="col-type">テキスト</td><td>最もCVRが低いステップを記録</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- LTV -->
+  <div class="subsec">
+    <div class="subsec-title">シート5：LTV管理シート（フロント／アップセル別）</div>
+    <div class="alert alert-green">
+      <div class="alert-icon">💡</div>
+      <div class="alert-text"><b>同一FNIDで「フロント」「アップセル①」「アップセル②」を別行で管理。</b>アップセルなしのFNIDは1行のみ。</div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>列名</th><th>型</th><th>説明</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="col-key">コホート月</td><td class="col-type">年月</td><td>初回購入月</td></tr>
+          <tr><td class="col-key">FNID</td><td class="col-type">テキスト</td><td></td></tr>
+          <tr><td class="col-key">商品区分</td><td class="col-type">選択</td><td>フロント / アップセル① / アップセル②</td></tr>
+          <tr><td class="col-key">商品名</td><td class="col-type">テキスト</td><td></td></tr>
+          <tr><td class="col-key">初回購入者数</td><td class="col-type">数値</td><td>アップセル行＝承諾者数</td></tr>
+          <tr><td class="col-key">2回目継続率</td><td class="col-type">数式</td><td></td></tr>
+          <tr><td class="col-key">3回目継続率</td><td class="col-type">数式</td><td></td></tr>
+          <tr><td class="col-key">6ヶ月継続率</td><td class="col-type">数式</td><td></td></tr>
+          <tr><td class="col-key">12ヶ月継続率</td><td class="col-type">数式</td><td></td></tr>
+          <tr><td class="col-key">平均LTV_6M</td><td class="col-type">数値</td><td>円</td></tr>
+          <tr><td class="col-key">平均LTV_12M</td><td class="col-type">数値</td><td>円</td></tr>
+          <tr><td class="col-key">解約率_月次</td><td class="col-type">数値</td><td>チャーンレート</td></tr>
+          <tr><td class="col-key">合算LTV_12M</td><td class="col-type">数式</td><td>フロント行のみ：フロント+アップセル合算</td></tr>
+          <tr><td class="col-key">CPAに対するLTV倍率</td><td class="col-type">数式</td><td>フロント行のみ：=合算LTV/CPA</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="card-title">記入イメージ</div>
+      <div class="code-box" style="margin-bottom:0">
+<span class="cm">コホート月　FNID　　商品区分　　　　　2回目継続率　6M継続率　平均LTV_6M</span><br>
+2024-04　　FN003　<span class="fn">フロント</span>　　　　　72%　　　　58%　　　 18,000円<br>
+2024-04　　FN003　<span class="kw">アップセル①</span>　　　55%　　　　40%　　　 24,000円<br>
+2024-04　　FN001　<span class="fn">フロント</span>　　　　　68%　　　　52%　　　 18,000円<br>
+<span class="cm">↑ FN001はアップセルなしのため1行のみ</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 解約 -->
+  <div class="subsec">
+    <div class="subsec-title">シート6：解約管理シート</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>列名</th><th>型</th><th>説明</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="col-key">解約日</td><td class="col-type">日付</td><td></td></tr>
+          <tr><td class="col-key">FNID</td><td class="col-type">テキスト</td><td>獲得時のFNID</td></tr>
+          <tr><td class="col-key">商品区分</td><td class="col-type">選択</td><td>フロント / アップセル①</td></tr>
+          <tr><td class="col-key">継続回数</td><td class="col-type">数値</td><td>何回目で解約したか</td></tr>
+          <tr><td class="col-key">解約チャネル</td><td class="col-type">選択</td><td>電話 / LINE / メール / Web</td></tr>
+          <tr><td class="col-key">解約理由_大分類</td><td class="col-type">選択</td><td>価格 / 効果なし / 余っている / 副作用 / 忘れていた / その他</td></tr>
+          <tr><td class="col-key">解約理由_詳細</td><td class="col-type">テキスト</td><td>顧客の言葉をそのまま記録</td></tr>
+          <tr><td class="col-key">解約阻止_試みたか</td><td class="col-type">選択</td><td>はい / いいえ</td></tr>
+          <tr><td class="col-key">使用トークver</td><td class="col-type">テキスト</td><td>解約阻止トークのバージョン</td></tr>
+          <tr><td class="col-key">解約阻止_結果</td><td class="col-type">選択</td><td>阻止成功 / 阻止失敗 / 対応なし</td></tr>
+          <tr><td class="col-key">担当者</td><td class="col-type">テキスト</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 電話 -->
+  <div class="subsec">
+    <div class="subsec-title">シート7：電話（アウトバウンド）管理シート</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>列名</th><th>型</th><th>説明</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="col-key">架電日</td><td class="col-type">日付</td><td></td></tr>
+          <tr><td class="col-key">FNID</td><td class="col-type">テキスト</td><td></td></tr>
+          <tr><td class="col-key">架電目的</td><td class="col-type">選択</td><td>継続促進 / アップセル / 初回フォロー / 休眠掘り起こし</td></tr>
+          <tr><td class="col-key">架電リスト数</td><td class="col-type">数値</td><td></td></tr>
+          <tr><td class="col-key">接触数</td><td class="col-type">数値</td><td></td></tr>
+          <tr><td class="col-key">接触率</td><td class="col-type">数式</td><td>=接触数/架電リスト数</td></tr>
+          <tr><td class="col-key">成約数</td><td class="col-type">数値</td><td></td></tr>
+          <tr><td class="col-key">成約率</td><td class="col-type">数式</td><td>=成約数/接触数</td></tr>
+          <tr><td class="col-key">使用トークver</td><td class="col-type">テキスト</td><td></td></tr>
+          <tr><td class="col-key">よくあった反応</td><td class="col-type">テキスト</td><td>改善ヒントを記録</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SECTION 3: Docs ===== -->
+<div class="section" id="s3">
+  <div class="section-header">
+    <span class="section-num">③ DOCS</span>
+    <h2 class="section-title">管理ドキュメントテンプレート</h2>
+  </div>
+
+  <div class="alert alert-yellow">
+    <div class="alert-icon">⚠️</div>
+    <div class="alert-text"><b>管理.docの役割：</b>「なぜ変えたか」「結果はどうだったか」「次の仮説は何か」を素材フォルダの中に蓄積するドキュメントです。バージョンをまたいだ文脈が残ります。</div>
+  </div>
+
+  <div class="subsec">
+    <div class="subsec-title">共通テンプレート構造（全素材共通）</div>
+    <div class="code-box">
+      <span class="hd">📄 [素材名]管理.doc　共通構造</span>
+      <span class="kw">【基本情報】</span><br>
+      商品：P001_Aサプリメント<br>
+      素材種別：LP / BOT / 広告 など<br>
+      担当者：〇〇<br>
+      最終更新：2024/05/01<br>
+      Driveフォルダ：https://drive.google.com/...<br>
+      <br>
+      <span class="kw">【現行バージョン】</span><br>
+      現行：v3（2024/05/01〜）<br>
+      現行のURL / ファイルパス：...<br>
+      現行の主要KPI：LP-CVR 3.2%<br>
+      <br>
+      <span class="kw">【バージョン履歴】</span><br>
+      ┌─────────────────────────────────<br>
+      │ v1（2024/04/01〜2024/04/14）<br>
+      │ 変更内容：新規公開<br>
+      │ 変更理由：初期テスト<br>
+      │ 結果KPI：LP-CVR 2.1%<br>
+      │ スクショ：https://drive.google.com/...<br>
+      ├─────────────────────────────────<br>
+      │ v2（2024/04/15〜2024/04/30）<br>
+      │ 変更内容：CTAボタン色・文言変更<br>
+      │ 変更理由：CTAの手前離脱が多かった（ヒートマップ確認）<br>
+      │ 結果KPI：LP-CVR 2.8%（+0.7pt）<br>
+      │ 採用判断：採用<br>
+      │ スクショ：https://drive.google.com/...<br>
+      ├─────────────────────────────────<br>
+      │ v3（2024/05/01〜）<br>
+      │ 変更内容：ファーストビュー画像差替<br>
+      │ 変更理由：Claudeの分析でFVの離脱率が高いと指摘<br>
+      │ 結果KPI：LP-CVR 3.2%（+0.4pt）← 計測中<br>
+      │ スクショ：https://drive.google.com/...<br>
+      └─────────────────────────────────<br>
+      <br>
+      <span class="kw">【次の改善仮説】</span><br>
+      仮説：社会的証明（レビュー）をFV直下に追加するとCVR改善するのでは<br>
+      根拠：解約理由で「効果への不安」が多い<br>
+      優先度：高<br>
+      <br>
+      <span class="kw">【Claudeによる改善提案ログ】</span><br>
+      2024/05/01 分析実施 → 分析結果URL or 内容を記録
+    </div>
+  </div>
+
+  <div class="subsec">
+    <div class="subsec-title">BOT管理ドキュメント（追加項目）</div>
+    <div class="code-box">
+      <span class="hd">📄 BOT管理.doc　追加セクション</span>
+      <span class="kw">【ステップ別離脱率（バージョン別）】</span><br>
+      <br>
+              　　　　　　　v1　　　v2　　　改善<br>
+      Step1 性別選択　　　5%　　　4%　　　-1pt<br>
+      Step2 年代選択　　　8%　　　7%　　　-1pt<br>
+      Step3 お悩み選択　　25%　　15%　　　<span class="fn">-10pt ← 選択肢削減が効いた</span><br>
+      Step4 商品紹介　　　20%　　18%　　　-2pt<br>
+      Step5 住所入力　　　15%　　14%　　　-1pt<br>
+      Step6 決済　　　　　10%　　 9%　　　-1pt<br>
+      完了率　　　　　　　65%　　72%　　　<span class="fn">+7pt</span>
+    </div>
+  </div>
+
+  <div class="subsec">
+    <div class="subsec-title">アップセルLP管理ドキュメント（追加項目）</div>
+    <div class="code-box">
+      <span class="hd">📄 アップセルLP管理.doc　追加セクション</span>
+      <span class="kw">【アップセル商品別の記録】</span><br>
+      アップセル商品①：プレミアムコース3本セット<br>
+      　現行ver：v2　アップセル率：26%　2回目継続率：55%<br>
+      <br>
+      <span class="kw">【注意：アップセル率と継続率のトレードオフ管理】</span><br>
+      アップセル率が上がっても継続率が下がれば LTVは改善しない。<br>
+      必ず両方をセットで追う。<br>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SECTION 4: Screenshot ===== -->
+<div class="section" id="s4">
+  <div class="section-header">
+    <span class="section-num">④ SCREENSHOT</span>
+    <h2 class="section-title">スクリーンショット・証拠データの管理ルール</h2>
+  </div>
+
+  <div class="subsec">
+    <div class="subsec-title">セクション名の統一（Claude Code対応・最重要）</div>
+    <div class="alert alert-green">
+      <div class="alert-icon">💡</div>
+      <div class="alert-text"><b>スクショのセクション名を全バージョン・全素材で統一します。</b>「FV変更が効いたか」「CTAの変更前後比較」をClaude Codeが自動で突き合わせるために必須です。</div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>セクション名</th><th>対象素材</th><th>説明</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="col-key">FV</td><td>LP / 記事LP / アップセルLP</td><td>ファーストビュー（画面上部・スクロール前）</td></tr>
+          <tr><td class="col-key">BODY</td><td>LP / 記事LP</td><td>本文・中間コンテンツ</td></tr>
+          <tr><td class="col-key">SOCIAL</td><td>LP / 記事LP</td><td>口コミ・レビュー・実績エリア</td></tr>
+          <tr><td class="col-key">CTA1</td><td>LP / 記事LP / アップセルLP</td><td>1つ目のCTAボタン周辺</td></tr>
+          <tr><td class="col-key">CTA2</td><td>LP / 記事LP</td><td>2つ目のCTAボタン周辺（ある場合）</td></tr>
+          <tr><td class="col-key">FORM</td><td>LP / BOT</td><td>入力フォーム・住所入力画面</td></tr>
+          <tr><td class="col-key">OFFER</td><td>アップセルLP / サンクス</td><td>アップセルオファー表示エリア</td></tr>
+          <tr><td class="col-key">FULL</td><td>全素材</td><td>全体スクロール画像（縦長）</td></tr>
+          <tr><td class="col-key">Step[N]</td><td>BOT</td><td>BOTの各ステップ。例：Step01 / Step02</td></tr>
+          <tr><td class="col-key">KPI</td><td>広告管理画面</td><td>媒体別KPI画面（月次保存）</td></tr>
+          <tr><td class="col-key">MSG_Day[N]</td><td>LINE</td><td>LINE配信内容。例：MSG_Day07</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="subsec">
+    <div class="subsec-title">ファイル命名ルール</div>
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-title">命名形式</div>
+        <div class="code-box" style="margin-bottom:0; font-size:11px">
+<span class="kw">ss_[セクション名]_[日付].png</span><br><br>
+<span class="fn">良い例：</span><br>
+ss_FV_20240415.png<br>
+ss_CTA1_20240415.png<br>
+ss_FORM_20240415.png<br>
+ss_OFFER_20240501.png<br>
+ss_Step03_20240401.png<br>
+ss_MSG_Day07_20240501.png<br>
+ss_KPI_20240430.png<br><br>
+<span class="col-req">NG例：</span><br>
+スクリーンショット 2024-04-01.png<br>
+LP新しい.png<br>
+FV変更後.png
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">保存タイミング</div>
+        <ul>
+          <li><strong>バージョン切替時（必須）</strong>：変更前・変更後を両方撮影</li>
+          <li><strong>月末（必須）</strong>：広告管理画面のKPI画面（ss_KPI）</li>
+          <li><strong>BOT</strong>：全ステップを1枚ずつ（Step01〜）</li>
+          <li><strong>LP・記事LP</strong>：FV / BODY / SOCIAL / CTA1 / FORM / FULL</li>
+          <li><strong>アップセルLP</strong>：FV / OFFER / CTA1</li>
+          <li><strong>LINE</strong>：配信ごとにMSG_Day[N]</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="alert alert-green">
+      <div class="alert-icon">💡</div>
+      <div class="alert-text">
+        <b>この命名規則のメリット：</b>将来Claude Codeに「LPのv1〜v3のFVを全部比較して」と指示した時、<code>ss_FV_*.png</code>のパターンで全バージョンのFVスクショを自動で収集・比較できます。セクション名がバラバラだとこれができません。
+      </div>
+    </div>
+  </div>
+
+  <div class="subsec">
+    <div class="subsec-title">sourceファイルの種類と形式</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>素材</th><th>ファイル名</th><th>内容</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>LP / 記事LP</td><td class="col-key">lp_raw.txt または index.html</td><td>LP本文テキスト全文 or HTMLファイル</td></tr>
+          <tr><td>チャットボット</td><td class="col-key">bot_script.md</td><td>全ステップの質問文・選択肢・分岐を記載</td></tr>
+          <tr><td>LINEシナリオ</td><td class="col-key">line_copy.md</td><td>各Dayの配信文全文</td></tr>
+          <tr><td>広告クリエイティブ</td><td class="col-key">ad_copy.txt</td><td>テキスト広告のコピー全文・動画の台本</td></tr>
+          <tr><td>アップセルLP</td><td class="col-key">upsell_raw.txt</td><td>オファー文・価格・訴求コピー全文</td></tr>
+          <tr><td>解約阻止トーク</td><td class="col-key">cancel_script.md</td><td>トーク全文（理由別対応含む）</td></tr>
+          <tr><td>受注メール</td><td class="col-key">mail_body.md</td><td>件名・本文全文</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="alert alert-yellow">
+    <div class="alert-icon">⚠️</div>
+    <div class="alert-text"><b>スクショとsourceはバージョンフォルダの中に保存し、change-summary.mdも必ず一緒に置く。</b>この3点セットが揃っていれば、将来Claude Codeが「そのバージョンで何をしたか」を完全に把握できます。</div>
+  </div>
+</div>
+
+<!-- ===== SECTION 5: Claude ===== -->
+<div class="section" id="s5">
+  <div class="section-header">
+    <span class="section-num">⑤ CLAUDE</span>
+    <h2 class="section-title">Claudeの活用設計</h2>
+  </div>
+
+  <div class="subsec">
+    <div class="subsec-title">どのタイミングで使うか</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>タイミング</th><th>用途</th><th>頻度</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>週次KPI確認後</strong></td><td>ステップ別CVRシートをコピペ → ボトルネックと改善案</td><td>週1回</td></tr>
+          <tr><td><strong>バージョン切替前</strong></td><td>管理.docをコピペ → 次の改善仮説を一緒に作る</td><td>随時</td></tr>
+          <tr><td><strong>解約データ蓄積後</strong></td><td>解約管理シートをコピペ → 主因分析と対策</td><td>月1回</td></tr>
+          <tr><td><strong>アップセル最適化時</strong></td><td>アップセル率＋継続率データをコピペ → LTV影響試算</td><td>月1回</td></tr>
+          <tr><td><strong>LINEシナリオ改善時</strong></td><td>配信データ＋ブロック率をコピペ → 文章改善案</td><td>月1回</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="subsec">
+    <div class="subsec-title">すぐ使えるプロンプトテンプレート</div>
+
+    <div class="card">
+      <div class="card-title">① 週次ボトルネック分析</div>
+      <div class="code-box" style="margin-bottom:0">
+あなたはD2C通販のマーケティングアナリストです。<br>
+以下は今週のステップ別CVRデータです（FNID：FN003）。<br><br>
+[ステップ別CVR・アップセルシートの該当行をコピペ]<br><br>
+分析してください：<br>
+1. 最もCVRが低いボトルネックステップ<br>
+2. 先週比で悪化している指標<br>
+3. 来週優先すべき改善施策を3つ（具体的に）<br>
+4. 各施策の期待効果の目安
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">② 素材改善仮説作成</div>
+      <div class="code-box" style="margin-bottom:0">
+あなたはD2C通販のCRO専門家です。<br>
+以下は[LP / BOT / 広告]の管理ドキュメントです。<br><br>
+[該当の管理.docの内容をコピペ]<br><br>
+現在のKPI：[X]%　目標：[Y]%<br><br>
+次のバージョンで試すべき改善仮説を3つ提案してください。<br>
+それぞれ「変更内容・変更理由・期待効果」の形式で。
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">③ 解約理由分析・トーク改善</div>
+      <div class="code-box" style="margin-bottom:0">
+あなたはD2C定期通販のCS改善専門家です。<br>
+以下は今月の解約データと現行の解約阻止トーク（ver：[N]）です。<br><br>
+[解約管理シートの解約理由列をコピペ]<br>
+[解約阻止トーク管理.docの内容をコピペ]<br><br>
+1. 解約理由トップ3と割合<br>
+2. 各理由への阻止トーク改善案<br>
+3. 次バージョンで変更すべき箇所を具体的に
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">④ アップセル最適化</div>
+      <div class="code-box" style="margin-bottom:0">
+以下はアップセルのデータです。<br><br>
+アップセル率：[X]%　フロント2回目継続率：[A]%<br>
+アップセル2回目継続率：[B]%<br><br>
+[アップセルLP管理.docの内容をコピペ]<br><br>
+1. アップセル率を上げるLP改善案（3パターン）<br>
+2. アップセル組の継続率が低い場合の原因と対策<br>
+3. 現状のアップセル率がLTV・ROASに与えるインパクト試算
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">⑤ バージョン比較・勝ちパターン抽出</div>
+      <div class="code-box" style="margin-bottom:0">
+以下は[LP / BOT / 広告]のv1〜v[N]の改善履歴とKPIです。<br><br>
+[素材別バージョンKPIシートの該当素材の全行をコピペ]<br>
+[管理.docのバージョン履歴をコピペ]<br><br>
+1. KPIが改善したバージョンで何が共通しているか<br>
+2. 効果がなかった変更の共通点<br>
+3. この商品の「勝ちパターン」の仮説を言語化して<br>
+4. 次に試すべき変更の優先順位
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">⑥ LINEシナリオ改善</div>
+      <div class="code-box" style="margin-bottom:0">
+以下はLINEシナリオの管理ドキュメントと配信実績です。<br><br>
+[LINE管理.docをコピペ]<br><br>
+1. ブロック率が高い配信の文章を書き直す<br>
+2. 継続申込CVRを上げるDay14の配信文を3パターン作成<br>
+3. ブロックされにくい頻度・タイミングの提案<br>
+体験談・共感型の文章を優先してください。
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SECTION 6: 運用フロー ===== -->
+<div class="section" id="s6">
+  <div class="section-header">
+    <span class="section-num">⑥ FLOW</span>
+    <h2 class="section-title">運用フロー</h2>
+  </div>
+
+  <div class="subsec">
+    <div class="subsec-title">フロー①：新しい商品を立ち上げるとき（初回のみ）</div>
+    <div class="flow">
+      <div class="flow-step">
+        <div class="flow-num">1</div>
+        <div class="flow-content">
+          <div class="flow-title">商品コードを採番してDriveフォルダを作成</div>
+          <div class="flow-desc">P001形式で採番。D2C_運用基盤/ 直下に「P001_商品名」フォルダを作成し、01〜09のサブフォルダを一式作成</div>
+        </div>
+      </div>
+      <div class="flow-arrow">↓</div>
+      <div class="flow-step">
+        <div class="flow-num">2</div>
+        <div class="flow-content">
+          <div class="flow-title">各素材フォルダに「v1_初期_YYYYMMDD」フォルダを作成</div>
+          <div class="flow-desc">公開時のスクショをすべて撮影して格納</div>
+        </div>
+      </div>
+      <div class="flow-arrow">↓</div>
+      <div class="flow-step">
+        <div class="flow-num">3</div>
+        <div class="flow-content">
+          <div class="flow-title">_共通テンプレートから管理.docをコピーして各素材フォルダに配置</div>
+          <div class="flow-desc">LP管理.doc / BOT管理.doc / アップセルLP管理.doc / LINE管理.doc / 解約阻止トーク管理.doc の5種</div>
+        </div>
+      </div>
+      <div class="flow-arrow">↓</div>
+      <div class="flow-step">
+        <div class="flow-num">4</div>
+        <div class="flow-content">
+          <div class="flow-title">KPIスプレッドシートを作成（_全社KPI/に保存）</div>
+          <div class="flow-desc">「P001_Aサプリ_KPI.xlsx」を作成し、7シートを設定</div>
+        </div>
+      </div>
+      <div class="flow-arrow">↓</div>
+      <div class="flow-step">
+        <div class="flow-num">5</div>
+        <div class="flow-content">
+          <div class="flow-title">組み合わせ管理シートに初回FN001を記録</div>
+          <div class="flow-desc">全素材v1・開始日・状態「運用中」を入力</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="subsec">
+    <div class="subsec-title">フロー②：素材を1つ変更するとき（日常業務）</div>
+    <div class="flow">
+      <div class="flow-step">
+        <div class="flow-num">1</div>
+        <div class="flow-content">
+          <div class="flow-title">管理.docを開いて「次の改善仮説」を確認 or Claudeで作成</div>
+          <div class="flow-desc">「なぜ変えるか」を先に書く。直感だけで変えない</div>
+        </div>
+      </div>
+      <div class="flow-arrow">↓</div>
+      <div class="flow-step">
+        <div class="flow-num">2</div>
+        <div class="flow-content">
+          <div class="flow-title">変更前のスクショを撮影・保存（現行バージョンフォルダへ）</div>
+          <div class="flow-desc">before画像を残す。これが後の比較の根拠になる</div>
+        </div>
+      </div>
+      <div class="flow-arrow">↓</div>
+      <div class="flow-step">
+        <div class="flow-num">3</div>
+        <div class="flow-content">
+          <div class="flow-title">新バージョンフォルダを作成して素材を格納</div>
+          <div class="flow-desc">「v3_〇〇変更_YYYYMMDD」フォルダを作成。変更後スクショも保存</div>
+        </div>
+      </div>
+      <div class="flow-arrow">↓</div>
+      <div class="flow-step">
+        <div class="flow-num">4</div>
+        <div class="flow-content">
+          <div class="flow-title">管理.docのバージョン履歴に追記</div>
+          <div class="flow-desc">変更内容・変更理由・スクショURLを記録（結果KPIは後で埋める）</div>
+        </div>
+      </div>
+      <div class="flow-arrow">↓</div>
+      <div class="flow-step">
+        <div class="flow-num">5</div>
+        <div class="flow-content">
+          <div class="flow-title">組み合わせ管理シートに新行を追加</div>
+          <div class="flow-desc">前行の終了日を入力 → 新行にFNIDを採番して変更後の組み合わせを記録</div>
+        </div>
+      </div>
+      <div class="flow-arrow">↓</div>
+      <div class="flow-step">
+        <div class="flow-num">6</div>
+        <div class="flow-content">
+          <div class="flow-title">1〜2週間後：KPIを計測して管理.docに結果を追記</div>
+          <div class="flow-desc">素材別バージョンKPIシートにも記録。採用/不採用を判断</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="subsec">
+    <div class="subsec-title">フロー③：週次の改善サイクル</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>曜日</th><th>担当</th><th>作業</th><th>時間</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>月曜</strong></td><td>広告運用</td><td>広告KPIシートに先週データ入力</td><td>15分</td></tr>
+          <tr><td><strong>月曜</strong></td><td>CS</td><td>解約件数・理由をシートに入力</td><td>15分</td></tr>
+          <tr><td><strong>火曜</strong></td><td>マネージャー</td><td>ステップ別CVRシートをClaudeに貼り付け → 週次ボトルネック分析プロンプト実行 → 改善優先順位決定</td><td>20分</td></tr>
+          <tr><td><strong>水〜金</strong></td><td>各担当</td><td>決定した改善施策を実行・フロー②に従い記録</td><td>随時</td></tr>
+          <tr><td><strong>金曜</strong></td><td>マネージャー</td><td>Claude分析結果を09_分析ログに保存</td><td>5分</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SECTION 7: 拡張 ===== -->
+<div class="section" id="s7">
+  <div class="section-header">
+    <span class="section-num">⑦ SCALE</span>
+    <h2 class="section-title">将来的な拡張</h2>
+  </div>
+
+  <div class="subsec">
+    <div class="subsec-title">Claude Codeでできるようになること（素材単位構造だからこそ）</div>
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-title">バージョン比較分析</div>
+        <div class="code-box" style="margin-bottom:0; font-size:11px">
+「LP/フォルダのv1〜v5を全部読んで、<br>
+KPIシートと突き合わせ、<br>
+どの変更が最もCVRに効いたか分析して」
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">勝ちパターン抽出</div>
+        <div class="code-box" style="margin-bottom:0; font-size:11px">
+「広告クリエイティブv1〜v10と<br>
+CTR・CVRデータを突き合わせて<br>
+勝ちパターンを抽出して」
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">ファネル全体最適化</div>
+        <div class="code-box" style="margin-bottom:0; font-size:11px">
+「全素材の管理.docとKPIシートを読んで<br>
+今月最優先で改善すべき素材と<br>
+具体的な改善案を出して」
+        </div>
+      </div>
+    </div>
+    <div class="alert alert-green">
+      <div class="alert-icon">💡</div>
+      <div class="alert-text"><b>この構造が有効な理由：</b>全バージョンが素材フォルダに整然と並んでいるため、Claude Codeが「LP/v1、LP/v2、LP/v3…」と順番に読み込んでKPIと自動で突き合わせができます。ファネル単位のバラバラなフォルダ構造だとこれができません。</div>
+    </div>
+  </div>
+
+  <div class="subsec">
+    <div class="subsec-title">フェーズ別拡張ロードマップ</div>
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-title">フェーズ1（今すぐ）</div>
+        <ul>
+          <li>この設計書通りにDrive構造を作る</li>
+          <li>KPIスプレッドシートを1商品分作成</li>
+          <li>毎週ClaudeにコピペしてKPI分析</li>
+        </ul>
+        <div style="margin-top:8px"><span class="tag tag-green">現在推奨</span></div>
+      </div>
+      <div class="card">
+        <div class="card-title">フェーズ2（慣れてきたら）</div>
+        <ul>
+          <li>Google DataPortalでKPIダッシュボード化</li>
+          <li>月次レポートをClaudeで自動生成</li>
+          <li>IMPORTRANGEで商品間のKPIを統合</li>
+        </ul>
+        <div style="margin-top:8px"><span class="tag tag-yellow">3〜6ヶ月後</span></div>
+      </div>
+      <div class="card">
+        <div class="card-title">フェーズ3（Claude Code導入）</div>
+        <ul>
+          <li>Drive内の全管理.docを自動読み込み</li>
+          <li>KPIシートと自動突き合わせ分析</li>
+          <li>EC-Force → Sheets 自動連携</li>
+          <li>週次レポートを自動生成・Slack通知</li>
+        </ul>
+        <div style="margin-top:8px"><span class="tag tag-blue">6ヶ月〜</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="subsec">
+    <div class="subsec-title">まずやること（優先順位）</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>#</th><th>作業</th><th>所要時間</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="col-key">1</td><td><strong>D2C_運用基盤/ フォルダを作成し、商品フォルダ＋01〜09サブフォルダを作る</strong></td><td>20分</td></tr>
+          <tr><td class="col-key">2</td><td><strong>既存素材のv1フォルダを各素材フォルダに作ってスクショを移動・保存</strong></td><td>60分</td></tr>
+          <tr><td class="col-key">3</td><td><strong>KPIスプレッドシートを1ファイル作成（7シート）</strong></td><td>60分</td></tr>
+          <tr><td class="col-key">4</td><td><strong>管理.docテンプレートを_共通テンプレートに置き、各素材フォルダにコピー</strong></td><td>30分</td></tr>
+          <tr><td class="col-key">5</td><td><strong>組み合わせ管理シートに現在の運用状態をFN001として記録</strong></td><td>15分</td></tr>
+          <tr><td class="col-key">6</td><td><strong>次に何かを変える時から新フローで運用開始</strong></td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+</div><!-- /container -->
+
+<script>
+  const sections = document.querySelectorAll('.section');
+  const navItems = document.querySelectorAll('.toc-item');
+  window.addEventListener('scroll', () => {
+    let current = '';
+    sections.forEach(s => {
+      if (window.scrollY >= s.offsetTop - 100) current = s.id;
+    });
+    navItems.forEach(n => {
+      n.classList.toggle('active', n.getAttribute('href') === '#' + current);
+    });
+  });
+</script>
+</body>
+</html>
